@@ -1,0 +1,80 @@
+databaseChangeLog:
+  - changeSet:
+      id: order-000-create-carts
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: carts
+      changes:
+        - createTable:
+            tableName: carts
+            columns:
+              - column:
+                  name: cart_id
+                  type: INT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(6)
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(6)
+  - changeSet:
+      id: order-001-create-orders-before-status
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: orders
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column:
+                  name: order_id
+                  type: INT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_date
+                  type: DATETIME(6)
+              - column:
+                  name: order_desc
+                  type: VARCHAR(255)
+              - column:
+                  name: order_fee
+                  type: DECIMAL(38,2)
+              - column:
+                  name: product_id
+                  type: INT
+              - column:
+                  name: quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cart_id
+                  type: INT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(6)
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(6)
+        - addForeignKeyConstraint:
+            baseTableName: orders
+            baseColumnNames: cart_id
+            referencedTableName: carts
+            referencedColumnNames: cart_id
+            constraintName: fk_orders_cart

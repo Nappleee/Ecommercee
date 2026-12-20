@@ -3,3 +3,7 @@
 .vscode
 **/target
 **/*.log
+.local
+.env
+**/node_modules
+**/.next

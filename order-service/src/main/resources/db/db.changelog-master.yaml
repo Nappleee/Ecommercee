@@ -1,4 +1,6 @@
 databaseChangeLog:
+  - include:
+      file: db/changes/000-create-order-schema.yaml
   - changeSet:
       id: order-service-0001-bootstrap
       author: codex

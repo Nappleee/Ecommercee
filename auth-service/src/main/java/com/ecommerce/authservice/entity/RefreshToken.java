@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -43,6 +45,7 @@ public class RefreshToken {
 
     @Builder.Default
     @Column(name = "revoked", nullable = false)
+    @JdbcTypeCode(SqlTypes.TINYINT)
     private boolean revoked = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)

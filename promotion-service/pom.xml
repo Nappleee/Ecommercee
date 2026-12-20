@@ -14,6 +14,11 @@
     <dependencies>
         <dependency>
             <groupId>com.ecommerce.microservices</groupId>
+            <artifactId>common-jwt</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.ecommerce.microservices</groupId>
             <artifactId>common-spring</artifactId>
         </dependency>
         <dependency>

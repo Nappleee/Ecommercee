@@ -7,6 +7,7 @@ import com.ecommerce.orderservice.entity.Cart;
 import com.ecommerce.orderservice.entity.Order;
 
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public interface CartMappingHelper {
     static CartDto map( Cart cart) {
@@ -14,8 +15,7 @@ public interface CartMappingHelper {
         return CartDto.builder()
                 .cartId(cart.getCartId())
                 .userId(cart.getUserId())
-                .orderDtos(cart.getOrders()
-                        .stream()
+                .orderDtos((cart.getOrders() == null ? Stream.<Order>empty() : cart.getOrders().stream())
                         .map(order -> OrderDto.builder()
                                 .orderId(order.getOrderId())
                                 .orderDate(order.getOrderDate())
@@ -35,8 +35,7 @@ public interface CartMappingHelper {
         return Cart.builder()
                 .cartId(cartDto.getCartId())
                 .userId(cartDto.getUserId())
-                .orders(cartDto.getOrderDtos()
-                        .stream()
+                .orders((cartDto.getOrderDtos() == null ? Stream.<OrderDto>empty() : cartDto.getOrderDtos().stream())
                         .map(orderDto -> Order.builder()
                                 .orderId(orderDto.getOrderId())
                                 .orderDate(orderDto.getOrderDate())

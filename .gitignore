@@ -36,3 +36,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# Local native runtime: databases, credentials, logs and PID records.
+/.local/

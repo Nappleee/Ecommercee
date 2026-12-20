@@ -11,6 +11,10 @@ RUN npm ci
 
 COPY . .
 
+# Next.js resolves rewrites during build; localhost here would be this container.
+ARG API_GATEWAY_URL=http://api-gateway:8888
+ENV API_GATEWAY_URL=${API_GATEWAY_URL}
+
 RUN npm run build
 
 

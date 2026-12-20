@@ -8,14 +8,21 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.client.RestClient;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 @RequiredArgsConstructor
 public class CallAPI {
     private final RestClient.Builder restClientBuilder;
 
+    @Value("${AUTH_SERVICE_URL:http://auth-service:8088}")
+    private String authServiceUrl;
+
+    @Value("${PRODUCT_SERVICE_URL:http://product-service:8086}")
+    private String productServiceUrl;
+
     public UserDto receiverCurrentUserDto(String token) {
-        ApiResponse<UserDto> response = restClientBuilder.baseUrl("http://auth-service:8088").build()
+        ApiResponse<UserDto> response = restClientBuilder.baseUrl(authServiceUrl).build()
                 .get()
                 .uri("/api/v1/users/me")
                 .header(HttpHeaders.AUTHORIZATION, token)
@@ -25,7 +32,7 @@ public class CallAPI {
     }
 
     public UserDto receiverUserDto(Long userId, String token) {
-        ApiResponse<UserDto> response = restClientBuilder.baseUrl("http://auth-service:8088").build()
+        ApiResponse<UserDto> response = restClientBuilder.baseUrl(authServiceUrl).build()
                 .get()
                 .uri("/api/v1/users/{id}", userId)
                 .header(HttpHeaders.AUTHORIZATION, token)
@@ -34,7 +41,7 @@ public class CallAPI {
         return response.data();
     }
     public ProductDto receiverProductDto(Integer productId) {
-        return restClientBuilder.baseUrl("http://product-service:8086").build()
+        return restClientBuilder.baseUrl(productServiceUrl).build()
                 .get()
                 .uri("/api/products/{id}", productId)
                 .retrieve()
@@ -50,7 +57,7 @@ public class CallAPI {
     }
 
     private void updateProductQuantity(Integer productId, Integer amount, String operation) {
-        restClientBuilder.baseUrl("http://product-service:8086").build()
+        restClientBuilder.baseUrl(productServiceUrl).build()
                 .patch()
                 .uri(uriBuilder -> uriBuilder.path("/api/products/{id}/" + operation)
                         .queryParam("amount", amount)

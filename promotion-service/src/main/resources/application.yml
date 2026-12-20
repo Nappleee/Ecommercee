@@ -28,11 +28,9 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/ecommerce}
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:ecommerce-auth-service}
 ---
 management:
   endpoints:
