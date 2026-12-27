@@ -81,11 +81,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderDto save(OrderDto orderDto) {
+        validateOrderLine(orderDto);
         log.info("OrderDto, service; save order");
         verifyCartOwnership(orderDto);
-        if (orderDto.getQuantity() == null || orderDto.getQuantity() <= 0) {
-            throw new IllegalArgumentException("Order quantity must be greater than 0");
-        }
         orderDto.setOrderDate(orderDto.getOrderDate() == null ? LocalDateTime.now() : orderDto.getOrderDate());
         orderDto.setStatus(OrderStatus.PENDING);
         callAPI.decrementProductQuantity(orderDto.getProductId(), orderDto.getQuantity());
@@ -94,6 +92,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderDto update(OrderDto orderDto) {
+        validateOrderLine(orderDto);
         log.info("OrderDto, service; update order");
         verifyCartOwnership(orderDto);
         return OrderMappingHelper.map(orderRepository.save(OrderMappingHelper.map(orderDto)));
@@ -101,10 +100,15 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderDto update(Integer orderId, OrderDto orderDto) {
+        if (orderDto == null) {
+            throw new IllegalArgumentException("Order must not be null");
+        }
         log.info("OrderDto, service; update order with orderId");
         Order existingOrder = loadOrderForCurrentUser(orderId);
         OrderDto existingOrderDto = OrderMappingHelper.map(existingOrder);
         modelMapper.map(orderDto, existingOrderDto);
+        existingOrderDto.setOrderId(existingOrder.getOrderId());
+        validateOrderLine(existingOrderDto);
         verifyCartOwnership(existingOrderDto);
         return OrderMappingHelper.map(orderRepository.save(OrderMappingHelper.map(existingOrderDto)));
     }
@@ -128,6 +132,15 @@ public class OrderServiceImpl implements OrderService {
         callAPI.incrementProductQuantity(order.getProductId(), order.getQuantity());
         order.setStatus(OrderStatus.CANCELLED);
         return enrich(OrderMappingHelper.map(orderRepository.save(order)));
+    }
+
+    private static void validateOrderLine(OrderDto orderDto) {
+        if (orderDto == null || orderDto.getProductId() == null || orderDto.getProductId() <= 0) {
+            throw new IllegalArgumentException("Product id must be greater than 0");
+        }
+        if (orderDto.getQuantity() == null || orderDto.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Order quantity must be greater than 0");
+        }
     }
 
     private List<OrderDto> mapOrders(List<Order> orders) {

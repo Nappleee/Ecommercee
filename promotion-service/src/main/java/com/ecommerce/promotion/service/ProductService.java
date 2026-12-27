@@ -22,12 +22,13 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class ProductService extends AbstractCircuitBreakFallbackHandler {
+public class ProductService extends AbstractCircuitBreakFallbackHandler implements ProductCatalogGateway {
     private final RestClient restClient;
     private final ServiceUrlConfig serviceUrlConfig;
 
     @Retry(name = "restApi")
     @CircuitBreaker(name = "restCircuitBreaker", fallbackMethod = "handleFallback")
+    @Override
     public List<ProductVm> getProductByIds(List<Long> ids) {
         String jwt = AuthenticationUtils.requireJwt();
         final URI url = UriComponentsBuilder
@@ -48,6 +49,7 @@ public class ProductService extends AbstractCircuitBreakFallbackHandler {
 
     @Retry(name = "restApi")
     @CircuitBreaker(name = "restCircuitBreaker", fallbackMethod = "handleFallback")
+    @Override
     public List<CategoryGetVm> getCategoryByIds(List<Long> ids) {
         String jwt = AuthenticationUtils.requireJwt();
         final URI url = UriComponentsBuilder
@@ -67,6 +69,7 @@ public class ProductService extends AbstractCircuitBreakFallbackHandler {
 
     @Retry(name = "restApi")
     @CircuitBreaker(name = "restCircuitBreaker", fallbackMethod = "handleFallback")
+    @Override
     public List<BrandVm> getBrandByIds(List<Long> ids) {
         String jwt = AuthenticationUtils.requireJwt();
         final URI url = UriComponentsBuilder

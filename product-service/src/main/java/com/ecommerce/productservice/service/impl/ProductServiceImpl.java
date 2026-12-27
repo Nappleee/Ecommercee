@@ -39,6 +39,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductDto save(ProductDto productDto) {
+        validateProduct(productDto);
         log.info("ProductDto, service; save product");
         try {
             return ProductMappingHelper.map(productRepository.save(ProductMappingHelper.map(productDto)));
@@ -53,6 +54,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductDto update(ProductDto productDto) {
+        validateProduct(productDto);
         log.info("ProductDto, service; update product");
         Product existingProduct = productRepository.findById(productDto.getProductId())
                 .orElseThrow(() -> new ProductNotFoundException("Product not found with id: " + productDto.getProductId()));
@@ -68,6 +70,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductDto update(Integer productId, ProductDto productDto) {
+        validateProduct(productDto);
         log.info("ProductDto, service; update product with productId");
         Product existingProduct = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found with id: " + productId));
@@ -85,14 +88,13 @@ public class ProductServiceImpl implements ProductService {
     }
     @Override
     public void decrementQuantity(Integer id, Integer amount) {
+        validateAmount(amount);
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
 
-        if (amount == null || amount <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than 0");
-        }
+        validateStock(product.getQuantity());
 
         if (product.getQuantity() < amount) {
             throw new IllegalArgumentException("Not enough product quantity");
@@ -105,13 +107,36 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void incrementQuantity(Integer id, Integer amount) {
-        if (amount == null || amount <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than 0");
-        }
+        validateAmount(amount);
 
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found with id: " + id));
-        product.setQuantity(product.getQuantity() + amount);
+        validateStock(product.getQuantity());
+        // Widen before adding so an int overflow cannot turn stock negative.
+        long updatedQuantity = (long) product.getQuantity() + amount;
+        if (updatedQuantity > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Product quantity exceeds supported maximum");
+        }
+        product.setQuantity((int) updatedQuantity);
         productRepository.save(product);
+    }
+
+    private static void validateProduct(ProductDto productDto) {
+        if (productDto == null) {
+            throw new IllegalArgumentException("Product must not be null");
+        }
+        validateStock(productDto.getQuantity());
+    }
+
+    private static void validateAmount(Integer amount) {
+        if (amount == null || amount <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than 0");
+        }
+    }
+
+    private static void validateStock(Integer quantity) {
+        if (quantity == null || quantity < 0) {
+            throw new IllegalArgumentException("Product quantity must be non-negative");
+        }
     }
 }

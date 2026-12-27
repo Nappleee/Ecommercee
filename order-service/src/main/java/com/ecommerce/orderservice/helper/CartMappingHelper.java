@@ -21,6 +21,9 @@ public interface CartMappingHelper {
                                 .orderDate(order.getOrderDate())
                                 .orderDesc(order.getOrderDesc())
                                 .orderFee(order.getOrderFee())
+                                .productId(order.getProductId())
+                                .quantity(order.getQuantity())
+                                .status(order.getStatus())
                                 .build())
                         .collect(Collectors.toSet()))
                 .userDto(
@@ -41,6 +44,9 @@ public interface CartMappingHelper {
                                 .orderDate(orderDto.getOrderDate())
                                 .orderDesc(orderDto.getOrderDesc())
                                 .orderFee(orderDto.getOrderFee())
+                                .productId(orderDto.getProductId())
+                                .quantity(orderDto.getQuantity())
+                                .status(orderDto.getStatus())
                                 .build())
                         .collect(Collectors.toSet()))
                 .build();

@@ -10,6 +10,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CartMappingHelperTest {
     @Test
+    void nestedOrderRoundTripPreservesLineAndStatus() {
+        var order = com.ecommerce.orderservice.entity.Order.builder()
+                .orderId(3).productId(7).quantity(2)
+                .status(com.ecommerce.orderservice.entity.OrderStatus.PENDING).build();
+        Cart cart = Cart.builder().cartId(1).userId(42L)
+                .orders(java.util.Set.of(order)).build();
+        CartDto dto = CartMappingHelper.map(cart);
+        var mapped = dto.getOrderDtos().iterator().next();
+        assertEquals(7, mapped.getProductId());
+        assertEquals(2, mapped.getQuantity());
+        assertEquals(order.getStatus(), mapped.getStatus());
+        var restored = CartMappingHelper.map(dto).getOrders().iterator().next();
+        assertEquals(7, restored.getProductId());
+        assertEquals(2, restored.getQuantity());
+        assertEquals(order.getStatus(), restored.getStatus());
+    }
+    @Test
     void creatingAnEmptyCartDoesNotRequireAnOrderCollection() {
         Cart cart = CartMappingHelper.map(CartDto.builder().userId(42L).build());
 

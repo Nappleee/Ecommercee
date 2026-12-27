@@ -31,13 +31,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class PromotionService {
     private final PromotionRepository promotionRepository;
     private final PromotionUsageRepository promotionUsageRepository;
-    private final ProductService productService;
+    private final ProductCatalogGateway productService;
 
     public PromotionDetailVm createPromotion(PromotionPostVm promotionPostVm) {
+        validatePromotionDates(promotionPostVm.getStartDate(), promotionPostVm.getEndDate());
         validateIfPromotionExistedSlug(promotionPostVm.getSlug());
-        validateIfPromotionEndDateIsBeforeStartDate(
-            promotionPostVm.getStartDate().toInstant(),
-            promotionPostVm.getEndDate().toInstant());
 
         Promotion promotion = Promotion.builder()
                 .name(promotionPostVm.getName())
@@ -64,6 +62,7 @@ public class PromotionService {
     }
 
     public PromotionDetailVm updatePromotion(PromotionPutVm promotionPutVm) {
+        validatePromotionDates(promotionPutVm.getStartDate(), promotionPutVm.getEndDate());
         Optional<Promotion> promotionOp = promotionRepository.findById(promotionPutVm.getId());
 
         if (promotionOp.isEmpty()) {
@@ -156,8 +155,8 @@ public class PromotionService {
         }
     }
 
-    private void validateIfPromotionEndDateIsBeforeStartDate(Instant startDate, Instant endDate) {
-        if (endDate != null && startDate != null && endDate.isBefore(startDate)) {
+    private void validatePromotionDates(java.util.Date startDate, java.util.Date endDate) {
+        if (startDate == null || endDate == null || endDate.before(startDate)) {
             throw new BadRequestException(String.format(Constants.ErrorCode.DATE_RANGE_INVALID));
         }
     }
