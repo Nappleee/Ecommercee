@@ -1,9 +1,12 @@
 [CmdletBinding()]
-param([switch]$Full)
+param(
+    [switch]$Full,
+    [ValidateSet('Native', 'Docker')][string]$Runtime = 'Native'
+)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$runtimeRoot = Join-Path $projectRoot '.local/native'
+$runtimeRoot = Join-Path $projectRoot ('.local/'+$Runtime.ToLowerInvariant())
 $baseUrl = 'http://127.0.0.1:8888'
 $identityPath = Join-Path $runtimeRoot 'smoke-user.xml'
 $script:authHeaders = @{}
@@ -22,7 +25,20 @@ function Assert-True([bool]$Condition, [string]$Message) {
     Write-Host ('PASS: '+$Message)
 }
 
-if (-not (Test-Path -LiteralPath $runtimeRoot)) { throw 'Start the native stack first.' }
+if (-not (Test-Path -LiteralPath $runtimeRoot)) { throw "Start the $Runtime stack first." }
+if ($Runtime -eq 'Docker') {
+    $dockerEnvPath = Join-Path $runtimeRoot '.env'
+    $running = @(& docker compose --project-name ecommercee --env-file $dockerEnvPath -f (Join-Path $projectRoot 'docker-compose.yml') ps --status running --services)
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Engine is unavailable.' }
+    foreach ($requiredService in @('auth-service','product-service','order-service','api-gateway','frontend')) {
+        if ($requiredService -notin $running) { throw "Docker service $requiredService is not running. Refusing to test an unrelated native stack." }
+    }
+    if ($Full) {
+        foreach ($requiredService in @('payment-service','notification-service','kafka','mailpit')) {
+            if ($requiredService -notin $running) { throw "Docker service $requiredService is not running." }
+        }
+    }
+}
 if (Test-Path -LiteralPath $identityPath) {
     $identity = Import-Clixml -LiteralPath $identityPath
 }
@@ -66,6 +82,10 @@ $order = Call-Api 'POST' '/api/orders' @{
 Assert-True ([bool]$order.orderId) 'Create order across order/auth/product services'
 $afterOrder = Call-Api 'GET' ('/api/products/'+$product.productId)
 Assert-True ($afterOrder.quantity -eq 2) 'Order decrements product stock'
+$savedCart = Call-Api 'GET' ('/api/carts/'+$cart.cartId)
+$savedLines = @($savedCart.order)
+Assert-True ($savedLines.Count -eq 1) 'Cart read preserves its order collection'
+Assert-True ($savedLines[0].orderId -eq $order.orderId -and $savedLines[0].productId -eq $product.productId -and $savedLines[0].quantity -eq 1 -and $savedLines[0].status -eq 'PENDING') 'Cart mapping preserves order identity, product, quantity and status through HTTP and DB'
 
 if ($Full) {
     $mailBefore = (Invoke-RestMethod -Uri 'http://127.0.0.1:8025/api/v1/messages' -TimeoutSec 10).total
@@ -99,4 +119,4 @@ $proxiedProducts = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/api/products' -
 Assert-True ($proxiedProducts.StatusCode -eq 200) 'Frontend proxy reaches backend'
 $logout = Call-Api 'POST' '/api/v1/auth/logout' @{refreshToken=$refreshed.data.refreshToken}
 Assert-True ([bool]$logout.success) 'Logout persists refresh token revocation'
-Write-Host 'Native smoke test passed. Test data was created in the isolated local database; no tokens/passwords were printed.'
+Write-Host "$Runtime smoke test passed. Test data was created in the isolated local database; no tokens/passwords were printed."

@@ -6,10 +6,12 @@ import com.ecommerce.orderservice.dto.user.UserDto;
 import com.ecommerce.orderservice.entity.Cart;
 import com.ecommerce.orderservice.entity.Order;
 
+import java.util.LinkedHashSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public interface CartMappingHelper {
+    // Preserve source encounter order; this does not define a database sort order.
     static CartDto map( Cart cart) {
         if (cart == null) return null;
         return CartDto.builder()
@@ -25,7 +27,7 @@ public interface CartMappingHelper {
                                 .quantity(order.getQuantity())
                                 .status(order.getStatus())
                                 .build())
-                        .collect(Collectors.toSet()))
+                        .collect(Collectors.toCollection(LinkedHashSet::new)))
                 .userDto(
                         UserDto.builder()
                                 .id(cart.getUserId())
@@ -48,7 +50,7 @@ public interface CartMappingHelper {
                                 .quantity(orderDto.getQuantity())
                                 .status(orderDto.getStatus())
                                 .build())
-                        .collect(Collectors.toSet()))
+                        .collect(Collectors.toCollection(LinkedHashSet::new)))
                 .build();
     }
 }
