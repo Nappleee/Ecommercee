@@ -39,3 +39,7 @@ build/
 
 # Local native runtime: databases, credentials, logs and PID records.
 /.local/
+
+# Personal learning plans, exercises and review notes stay local.
+/learning/
+/JAVA_BACKEND_*_DAYS.md
